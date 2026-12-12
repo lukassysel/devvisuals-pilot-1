@@ -110,6 +110,7 @@ function setTabs() {
   if (on) { ink.style.width = on.offsetWidth + 'px'; ink.style.transform = `translateX(${on.offsetLeft}px)`; ink.style.opacity = 1; }
 }
 addEventListener('resize', setTabs);
+$('.tab[data-go="loft"]').addEventListener('pointerenter', () => ensureLoft(), { once: true });
 
 function showScene(name) {
   $$('.scene').forEach(s => s.classList.toggle('is-active', s.id === 'scene-' + name));
@@ -148,8 +149,9 @@ async function go(name, opts = {}) {
       const flash = $('#flash');
       if (!reduceMotion) { if (from === 'tower' || from === 'arrival') flyOut(living[from], [0.5, 0.5], 1.6); flash.classList.add('is-on'); await wait(600); }
       showScene('loft');
+      // lift the white flash right away; the loft shows its own loading state until the model is in
+      setTimeout(() => flash.classList.remove('is-on'), 150);
       await enterLoft(opts.loftAt);
-      flash.classList.remove('is-on');
       return;
     }
     if (from === 'tower' || from === 'arrival') {
@@ -494,6 +496,7 @@ async function openPano(opt) {
   $('#pano-planbtn').hidden = !opt.plan;
   if (opt.plan) $('#pano-plan-img').src = opt.plan;
   $('#pano-3d').hidden = !opt.has3d;
+  if (opt.has3d) ensureLoft();   // start fetching the 3D loft while they look around
   const dots = $('#pano-dots'); dots.innerHTML = '';
   if (opt.items.length > 1) opt.items.forEach((it, k) => {
     const b = document.createElement('button');
