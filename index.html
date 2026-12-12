@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>META Lofts Modřany | interaktivní prohlídka (pilot)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body data-scene="tower" class="is-booting">
+
+<!-- ============ fixed chrome ============ -->
+<header class="topbar">
+  <button class="brand" data-go="tower" aria-label="Zpět na dům">
+    <span class="brand-name">META Lofts</span>
+    <span class="brand-sub">Modřany · Praha 4 · 133 loftů</span>
+  </button>
+  <nav class="tabs" aria-label="Sekce">
+    <button class="tab" data-go="tower">Rezidence</button>
+    <button class="tab" data-go="loft">Loft ve 3D</button>
+    <button class="tab" data-go="arrival">Příjezd</button>
+    <span class="tab-ink" aria-hidden="true"></span>
+  </nav>
+  <button class="pill pill-light" data-open="contact">Domluvit prohlídku</button>
+</header>
+
+<span class="north" aria-hidden="true"><svg viewBox="0 0 12 14"><path d="M6 0l5 14-5-3.5L1 14z"/></svg></span>
+
+<!-- floor picker, shared by the tower and the floor scenes -->
+<aside class="picker glass" id="picker" aria-label="Výběr patra">
+  <p class="eyebrow">Vyberte patro</p>
+  <div class="picker-groups" id="picker-groups"></div>
+  <label class="picker-real">
+    <input type="checkbox" id="real-status">
+    <span>Skutečný stav prodeje</span>
+  </label>
+</aside>
+
+<!-- hover preview of a floor group -->
+<div class="peek glass" id="peek" hidden>
+  <img id="peek-img" alt="">
+  <div class="peek-body">
+    <b id="peek-title"></b>
+    <span id="peek-sub"></span>
+    <em>Klikněte pro výběr patra</em>
+  </div>
+</div>
+
+<main class="stage">
+
+  <!-- ============ TOWER: facade + floors ============ -->
+  <section class="scene scene-tower is-active" id="scene-tower" aria-label="Dům a výběr patra">
+    <canvas class="living" id="tower-canvas" aria-label="Večerní vizualizace domu META Lofts"></canvas>
+    <svg class="bands" id="bands" role="group" aria-label="Patra domu"></svg>
+    <div class="intro-cap" id="intro-cap">
+      <p class="eyebrow">Bývalá továrna Chirana</p>
+      <h1>Lofty se stropem 4,3&nbsp;metru</h1>
+      <p class="intro-cue">Vyberte patro vpravo nebo přímo na fasádě</p>
+    </div>
+    <button class="floorcard glass" id="floorcard" hidden>
+      <img id="fc-img" alt="">
+      <span class="fc-body">
+        <b id="fc-title"></b>
+        <span id="fc-sub"></span>
+        <em>Klikněte pro vstup <i aria-hidden="true">→</i></em>
+      </span>
+    </button>
+  </section>
+
+  <!-- ============ FLOOR: 3D cutaway ============ -->
+  <section class="scene scene-floor" id="scene-floor" aria-label="Patro v řezu">
+    <div class="floor-bg" id="floor-bg"></div>
+    <div class="floor3d" id="floor3d"></div>
+    <div class="markers" id="markers"></div>
+    <div class="floor-cap">
+      <p class="eyebrow" id="floor-eyebrow"></p>
+      <h2 id="floor-title"></h2>
+      <p id="floor-sub"></p>
+    </div>
+    <div class="floor-tools">
+      <button class="pill pill-ghost" data-go="tower"><i aria-hidden="true">←</i> Fasáda</button>
+      <div class="seg glass" role="group" aria-label="Filtr">
+        <button class="seg-btn is-on" data-filter="all">Vše</button>
+        <button class="seg-btn" data-filter="free">Jen volné</button>
+      </div>
+      <ul class="legend">
+        <li><i class="st-free"></i>Volný</li>
+        <li><i class="st-reserved"></i>Rezervace</li>
+        <li><i class="st-sold"></i>Prodáno</li>
+      </ul>
+    </div>
+    <div class="unit-tip glass" id="unit-tip" hidden></div>
+  </section>
+
+  <!-- ============ ARRIVAL ============ -->
+  <section class="scene scene-arrival" id="scene-arrival" aria-label="Příjezd k domu">
+    <canvas class="living" id="arrival-canvas" aria-label="Večerní pohled na vstup do domu"></canvas>
+    <div class="hotspots" id="arrival-hotspots"></div>
+    <div class="arrival-cap">
+      <h2>Příjezd</h2><span>META Lofts, Modřanská</span>
+    </div>
+    <div class="arrival-cards" id="arrival-cards"></div>
+  </section>
+
+  <!-- ============ LOFT 3D ============ -->
+  <section class="scene scene-loft" id="scene-loft" aria-label="3D prohlídka loftu">
+    <div class="loft-canvas" id="loft-canvas"></div>
+    <div class="loft-hud">
+      <div class="loft-title glass">
+        <p class="eyebrow">Typický loft · F402</p>
+        <h2>1+kk s&nbsp;galerií</h2>
+        <p>39,3 m², strop 4,3 m. Stejný typ má 93 jednotek.</p>
+      </div>
+      <div class="seg-row">
+        <div class="seg glass" role="group" aria-label="Režim zobrazení">
+          <button class="seg-btn is-on" data-mode="orbit">Model</button>
+          <button class="seg-btn" data-mode="walk">Procházka</button>
+        </div>
+        <div class="seg glass" role="group" aria-label="Denní doba">
+          <button class="seg-btn is-on" data-tod="day">Den</button>
+          <button class="seg-btn" data-tod="evening">Večer</button>
+        </div>
+      </div>
+      <div class="teleports" id="teleports" role="group" aria-label="Přesunout se"></div>
+      <p class="loft-help" id="loft-help"></p>
+    </div>
+    <figure class="minimap glass" aria-label="Půdorys s vaší polohou">
+      <div class="minimap-in">
+        <img src="assets/plans/plan-402.jpg" alt="Půdorys loftu F402">
+        <span class="minimap-dot" id="minimap-dot"></span>
+      </div>
+      <figcaption id="minimap-level">Celý loft</figcaption>
+    </figure>
+    <div class="loft-hotspots" id="loft-hotspots"></div>
+    <div class="loft-loading" id="loft-loading">Stavím model loftu…</div>
+  </section>
+</main>
+
+<!-- ============ PANORAMA VIEWER ============ -->
+<div class="pano-wrap" id="pano" hidden>
+  <div class="pano glass" role="dialog" aria-modal="true" aria-labelledby="pano-title">
+    <div class="pano-view" id="pano-view">
+      <canvas class="living" id="pano-canvas"></canvas>
+      <div class="pano-compass">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path id="pano-wedge" d=""/></svg>
+        <span><b id="pano-deg">90°</b><small>Táhněte pro rozhlédnutí</small></span>
+      </div>
+      <button class="round close" data-close="pano" aria-label="Zavřít">×</button>
+      <div class="pano-jumps" id="pano-jumps"></div>
+      <figure class="pano-plan glass" id="pano-plan" hidden><img id="pano-plan-img" alt="Typový půdorys"></figure>
+    </div>
+    <div class="pano-bar">
+      <div class="pano-cap">
+        <p class="eyebrow" id="pano-eyebrow"></p>
+        <h2 id="pano-title"></h2>
+        <p class="pano-sub" id="pano-sub"></p>
+      </div>
+      <div class="pano-dots" id="pano-dots"></div>
+      <div class="pano-actions">
+        <button class="pill pill-ghost" id="pano-planbtn" hidden>Půdorys</button>
+        <button class="pill pill-ghost" id="pano-3d" hidden>Projít ve 3D</button>
+        <button class="pill pill-light" data-open="contact">Domluvit prohlídku</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONTACT ============ -->
+<div class="sheet" id="contact" hidden>
+  <div class="sheet-inner glass">
+    <button class="round close" data-close="contact" aria-label="Zavřít">×</button>
+    <p class="eyebrow">META Lofts</p>
+    <h2>Domluvit prohlídku</h2>
+    <p class="muted">Ukázkový formulář. V&nbsp;pilotu nic neodesílá. Prodejní centrum: Modřanská 409, Praha 4.</p>
+    <form class="form" id="contact-form">
+      <label>Jméno<input name="name" autocomplete="name" required></label>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+      <label>Jednotka<input name="unit" id="contact-unit" placeholder="např. F402"></label>
+      <button class="pill pill-light" type="submit">Odeslat poptávku</button>
+      <p class="form-done" id="form-done" hidden>Poptávka připravena. V ostré verzi by teď odešla prodejcům.</p>
+    </form>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+<p class="credit">Koncept · vizualizace a data: bydlenimeta.cz · ceny a dostupnost ilustrativní</p>
+
+<!-- access gate: keeps casual visitors out of this unlisted demo; the link can carry ?k=… -->
+<div class="gate" id="gate" hidden>
+  <form class="gate-box glass" id="gate-form">
+    <p class="eyebrow">Neveřejná ukázka</p>
+    <h2>Interaktivní prohlídka</h2>
+    <label>Heslo<input id="gate-pw" type="password" autocomplete="off" required autofocus></label>
+    <button class="pill pill-light" type="submit">Vstoupit</button>
+    <p class="gate-err" id="gate-err" hidden>Nesprávné heslo.</p>
+  </form>
+</div>
+<script type="module">
+const H = '50b82594207934d0d0b4f3815e121a14fcfb273cb2ce63829347d073d9fc5ff5';
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim().toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join('');
+const boot = () => { document.getElementById('gate').remove(); import('./js/main.js'); };
+const url = new URL(location.href), k = url.searchParams.get('k');
+if (k && await sha(k) === H) { localStorage.setItem('dv-ok', H); url.searchParams.delete('k'); history.replaceState(null, '', url); }
+if (localStorage.getItem('dv-ok') === H) boot();
+else {
+  const g = document.getElementById('gate'); g.hidden = false;
+  document.getElementById('gate-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (await sha(document.getElementById('gate-pw').value) === H) { localStorage.setItem('dv-ok', H); boot(); }
+    else document.getElementById('gate-err').hidden = false;
+  });
+}
+</script>
+</body>
+</html>
